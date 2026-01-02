@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Oracle for Jasmine | 2026</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=Karla:wght@300;400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --cream: #F7F3EB;
+            --aged-paper: #EDE6D8;
+            --forest: #2D4A3E;
+            --deep-forest: #1A2F26;
+            --wine: #722F37;
+            --burgundy: #4A1C23;
+            --gold: #C9A962;
+            --gold-soft: rgba(201, 169, 98, 0.7);
+            --velvet-black: #1C1917;
+            --dusty-rose: #C4A4A7;
+            --sage: #9CAF94;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Karla', sans-serif;
+            background: var(--velvet-black);
+            color: var(--cream);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 40px 20px;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* Subtle texture overlay - like aged paper */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0.03;
+            pointer-events: none;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+            z-index: 1000;
+        }
+
+        /* Soft gradient glow */
+        body::after {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(ellipse at 50% 30%, rgba(45, 74, 62, 0.15) 0%, transparent 60%),
+                        radial-gradient(ellipse at 20% 80%, rgba(114, 47, 55, 0.1) 0%, transparent 50%);
+            pointer-events: none;
+            z-index: -1;
+        }
+
+        .container {
+            max-width: 540px;
+            width: 100%;
+            text-align: center;
+            position: relative;
+            z-index: 1;
+        }
+
+
+
+        /* Date */
+        .date {
+            font-family: 'Karla', sans-serif;
+            font-size: 0.7rem;
+            font-weight: 400;
+            letter-spacing: 0.2em;
+            color: var(--dusty-rose);
+            margin-bottom: 48px;
+            text-transform: uppercase;
+            opacity: 0.8;
+        }
+
+        /* Opening state */
+        .opening {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .opening-title {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: clamp(2.4rem, 9vw, 3.6rem);
+            font-weight: 300;
+            letter-spacing: 0.02em;
+            line-height: 1.15;
+            margin-bottom: 6px;
+            color: var(--cream);
+        }
+
+        .opening-title span {
+            display: block;
+            font-weight: 500;
+            font-style: italic;
+            color: var(--gold);
+        }
+
+        .opening-sub {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 1.1rem;
+            font-weight: 300;
+            letter-spacing: 0.15em;
+            color: var(--dusty-rose);
+            margin-bottom: 56px;
+            opacity: 0.9;
+        }
+
+        .draw-btn {
+            font-family: 'Karla', sans-serif;
+            font-size: 0.75rem;
+            font-weight: 500;
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+            background: transparent;
+            color: var(--cream);
+            border: 1px solid var(--gold-soft);
+            padding: 18px 44px;
+            cursor: pointer;
+            transition: all 0.4s ease;
+        }
+
+        .draw-btn:hover {
+            border-color: var(--gold);
+            color: var(--gold);
+            transform: translateY(-2px);
+        }
+
+        /* Card reveal state */
+        .reading {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .reading.active {
+            display: flex;
+        }
+
+        .opening.hidden {
+            display: none;
+        }
+
+        /* The card */
+        .card-container {
+            perspective: 1000px;
+            margin-bottom: 44px;
+        }
+
+        .card {
+            width: 190px;
+            height: 300px;
+            position: relative;
+            opacity: 0;
+            transform: translateY(30px) scale(0.95);
+            transition: all 0.9s cubic-bezier(0.23, 1, 0.32, 1);
+        }
+
+        .card.revealed {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+
+        .card-inner {
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(170deg, 
+                var(--deep-forest) 0%, 
+                var(--velvet-black) 50%,
+                var(--burgundy) 100%);
+            border: 1px solid var(--gold-soft);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 24px 20px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Inner border - like a book plate */
+        .card-inner::before {
+            content: '';
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            right: 10px;
+            bottom: 10px;
+            border: 1px solid rgba(201, 169, 98, 0.25);
+        }
+
+        /* Corner flourishes */
+        .card-inner::after {
+            content: '✦';
+            position: absolute;
+            top: 14px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 0.5rem;
+            color: var(--gold-soft);
+            opacity: 0.6;
+        }
+
+        .card-number {
+            font-family: 'Karla', sans-serif;
+            font-size: 0.55rem;
+            letter-spacing: 0.25em;
+            color: var(--dusty-rose);
+            position: absolute;
+            bottom: 18px;
+            opacity: 0.7;
+        }
+
+        .card-symbol {
+            font-size: 2.2rem;
+            margin-bottom: 14px;
+            color: var(--gold);
+            opacity: 0.9;
+        }
+
+        .card-name {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 1.05rem;
+            font-weight: 500;
+            font-style: italic;
+            letter-spacing: 0.04em;
+            text-align: center;
+            line-height: 1.35;
+            color: var(--cream);
+        }
+
+        /* The reading */
+        .reading-content {
+            max-width: 440px;
+            opacity: 0;
+            transform: translateY(16px);
+            transition: all 0.7s ease 0.5s;
+        }
+
+        .reading-content.revealed {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .message {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 1.15rem;
+            font-weight: 400;
+            line-height: 1.85;
+            color: var(--cream);
+            margin-bottom: 28px;
+            opacity: 0.95;
+        }
+
+        .question {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 1.2rem;
+            font-weight: 400;
+            font-style: italic;
+            color: var(--gold);
+            line-height: 1.6;
+            padding: 24px 0;
+            border-top: 1px solid rgba(201, 169, 98, 0.25);
+        }
+
+        /* Draw again */
+        .again {
+            margin-top: 44px;
+            opacity: 0;
+            transition: opacity 0.6s ease 1s;
+        }
+
+        .again.revealed {
+            opacity: 1;
+        }
+
+        .again-btn {
+            font-family: 'Karla', sans-serif;
+            font-size: 0.6rem;
+            font-weight: 400;
+            letter-spacing: 0.18em;
+            text-transform: uppercase;
+            background: transparent;
+            color: var(--dusty-rose);
+            border: none;
+            cursor: pointer;
+            padding: 12px 24px;
+            transition: color 0.4s ease;
+            opacity: 0.6;
+        }
+
+        .again-btn:hover {
+            color: var(--sage);
+            opacity: 1;
+        }
+
+        /* Footer */
+        .footer {
+            position: fixed;
+            bottom: 20px;
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 0.75rem;
+            font-style: italic;
+            letter-spacing: 0.05em;
+            color: var(--dusty-rose);
+            opacity: 0.4;
+        }
+
+        /* Responsive - Tablets */
+        @media (max-width: 768px) {
+            body {
+                padding: 32px 24px;
+                justify-content: flex-start;
+                padding-top: 60px;
+            }
+
+            .date {
+                margin-bottom: 40px;
+            }
+
+            .opening-sub {
+                margin-bottom: 48px;
+            }
+
+            .reading-content {
+                max-width: 100%;
+                padding: 0 8px;
+            }
+        }
+
+        /* Responsive - Mobile */
+        @media (max-width: 480px) {
+            body {
+                padding: 24px 20px;
+                padding-top: 48px;
+                padding-bottom: 80px;
+            }
+
+            .date {
+                font-size: 0.65rem;
+                margin-bottom: 32px;
+                letter-spacing: 0.15em;
+            }
+
+            .opening-title {
+                font-size: 2.2rem;
+            }
+
+            .opening-sub {
+                font-size: 1rem;
+                margin-bottom: 40px;
+            }
+
+            .draw-btn {
+                padding: 16px 36px;
+                font-size: 0.7rem;
+            }
+
+            .card-container {
+                margin-bottom: 36px;
+            }
+
+            .card {
+                width: 160px;
+                height: 250px;
+            }
+
+            .card-symbol {
+                font-size: 1.9rem;
+                margin-bottom: 12px;
+            }
+
+            .card-name {
+                font-size: 0.95rem;
+            }
+
+            .card-number {
+                font-size: 0.5rem;
+                bottom: 14px;
+            }
+
+            .message {
+                font-size: 1rem;
+                line-height: 1.8;
+                margin-bottom: 24px;
+            }
+
+            .question {
+                font-size: 1.05rem;
+                padding: 20px 0;
+            }
+
+            .again {
+                margin-top: 36px;
+            }
+
+            .footer {
+                font-size: 0.65rem;
+                bottom: 16px;
+            }
+        }
+
+        /* Responsive - Very small screens */
+        @media (max-width: 360px) {
+            body {
+                padding: 20px 16px;
+                padding-top: 40px;
+            }
+
+            .opening-title {
+                font-size: 1.9rem;
+            }
+
+            .card {
+                width: 145px;
+                height: 225px;
+            }
+
+            .message {
+                font-size: 0.95rem;
+            }
+
+            .question {
+                font-size: 1rem;
+            }
+        }
+
+        /* Touch-friendly active states */
+        @media (hover: none) {
+            .draw-btn:active {
+                border-color: var(--gold);
+                color: var(--gold);
+                transform: translateY(-1px);
+            }
+
+            .again-btn:active {
+                color: var(--sage);
+                opacity: 1;
+            }
+        }
+
+        /* Safe area for notched phones */
+        @supports (padding-bottom: env(safe-area-inset-bottom)) {
+            body {
+                padding-bottom: calc(24px + env(safe-area-inset-bottom));
+            }
+
+            .footer {
+                bottom: calc(16px + env(safe-area-inset-bottom));
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div class="date" id="currentDate"></div>
+
+        <div class="opening" id="opening">
+            <h1 class="opening-title">Oracle for<span>Jasmine</span></h1>
+            <p class="opening-sub">2026</p>
+            <button class="draw-btn" onclick="drawCard()">Draw Your Card</button>
+        </div>
+
+        <div class="reading" id="reading">
+            <div class="card-container">
+                <div class="card" id="card">
+                    <div class="card-inner">
+                        <div class="card-symbol" id="cardSymbol"></div>
+                        <div class="card-name" id="cardName"></div>
+                        <div class="card-number" id="cardNumber"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="reading-content" id="readingContent">
+                <p class="message" id="message"></p>
+                <p class="question" id="question"></p>
+            </div>
+
+            <div class="again" id="again">
+                <button class="again-btn" onclick="reset()">draw again</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="footer">a gift for your year</div>
+
+    <script>
+        const cards = [
+            {
+                name: "The Threshold",
+                symbol: "◇",
+                message: "You are standing at a doorway you've been pretending is a wall. The invitation isn't to push through—it's to notice you've been holding your breath. Exhale. The door opens inward.",
+                question: "What are you ready to stop pretending you can't see?"
+            },
+            {
+                name: "The Tending",
+                symbol: "❋",
+                message: "You pour so beautifully into others. But a cup cannot fill itself by remembering how full it once was. Today is not for productivity. Today is for allowing yourself to be held by something—a bath, a song, an hour with no purpose.",
+                question: "Where in your body is asking for gentleness?"
+            },
+            {
+                name: "The Curator",
+                symbol: "◈",
+                message: "You have an eye for what belongs. Trust it now—not just with objects, but with commitments. Some things in your life are beautiful but no longer yours. Letting them go isn't loss; it's curation.",
+                question: "What are you keeping out of guilt disguised as loyalty?"
+            },
+            {
+                name: "Sacred No",
+                symbol: "—",
+                message: "No is a complete sentence, but you already know this. What you're learning is that it can also be a complete kindness. The people who love you will not break when you choose yourself.",
+                question: "What boundary have you been softening that wants to be a wall?"
+            },
+            {
+                name: "The Unfinished",
+                symbol: "◌",
+                message: "Not everything needs to be completed to be meaningful. Some projects taught you what they came to teach. You can set them down with honor, without calling yourself someone who quits.",
+                question: "What is finished in spirit, even if not in form?"
+            },
+            {
+                name: "Depth Without Drowning",
+                symbol: "≋",
+                message: "You can go deep and still come up for air. Intensity is your gift, not your obligation. Today, practice touching the profound lightly. You don't have to excavate every feeling to honor it.",
+                question: "What if you just noticed this one, without solving it?"
+            },
+            {
+                name: "The Delight",
+                symbol: "✧",
+                message: "Joy is not a reward for suffering. It's not something you earn after the hard work is done. It's available now, in the ridiculous small things. Let yourself be delighted without needing a reason.",
+                question: "What made you laugh recently that you dismissed as unimportant?"
+            },
+            {
+                name: "The Witness",
+                symbol: "◉",
+                message: "You see others so clearly. But who holds the mirror for you? You don't need advice today. You need someone to say: I see you. I see how much you carry. I see how gracefully you do it.",
+                question: "Who in your life truly witnesses you, and when did you last let them?"
+            },
+            {
+                name: "The Appetites",
+                symbol: "❂",
+                message: "Hunger is not shameful. Not for food, not for beauty, not for pleasure, not for rest. Your appetites are not evidence of lack—they are evidence of life. Feed yourself without apology.",
+                question: "What desire have you been making smaller than it actually is?"
+            },
+            {
+                name: "The Imperfect Offering",
+                symbol: "△",
+                message: "The thing you're waiting to be ready for will never feel ready. The first version will be imperfect. Offer it anyway. Imperfect offerings are still sacred.",
+                question: "What would you begin if you weren't waiting to be better?"
+            },
+            {
+                name: "The Roots",
+                symbol: "⌘",
+                message: "You are allowed to outgrow the stories that made you. Loyalty to your history doesn't mean you must repeat it. You can honor where you came from and still leave.",
+                question: "What old story about yourself is ready to be composted?"
+            },
+            {
+                name: "The Slow Burn",
+                symbol: "◐",
+                message: "Not everything that matters announces itself. Some transformations are so gradual you only notice them in retrospect. Something in you is changing, even if you can't see it yet. Trust the process.",
+                question: "What's different about you now than a year ago?"
+            },
+            {
+                name: "The Wildness",
+                symbol: "⟡",
+                message: "The version of you that followed all the rules is tired. Somewhere inside is a wilder self—not destructive, just unchoreographed. She doesn't need to take over. But she does need to be let out to play.",
+                question: "What would your least domesticated self want to do this week?"
+            },
+            {
+                name: "The Enough",
+                symbol: "▢",
+                message: "You are not behind. You are not running out of time. The timeline you're comparing yourself to doesn't exist. Right here, in this breath, you are exactly where you need to be.",
+                question: "Whose pace are you trying to match, and why?"
+            },
+            {
+                name: "The Texture",
+                symbol: "▨",
+                message: "Beauty is your language. The weight of good linen, the color of late afternoon light, the right word in the right moment—these are not frivolities. They are how you know you're alive.",
+                question: "What sensory experience is calling to you?"
+            },
+            {
+                name: "The Solitude",
+                symbol: "○",
+                message: "Alone is not the same as lonely. You need solitude like plants need darkness—not as absence, but as essential rhythm. Guard your quiet. It's where you remember who you are.",
+                question: "When was the last time you were alone without being productive?"
+            },
+            {
+                name: "The Body Knows",
+                symbol: "⬡",
+                message: "Your body is talking. It always is, but you've been very busy. Pause. There's information in the tight shoulders, the clenched jaw, the held breath. Your body knows things before you do.",
+                question: "If your body could speak one sentence right now, what would it say?"
+            },
+            {
+                name: "The Inheritance",
+                symbol: "◊",
+                message: "You carry gifts from those who came before. But you also carry their wounds, their fears, their unfinished business. Not everything that feels like yours actually is. Some weight was never meant for you.",
+                question: "What did you inherit that you're ready to set down?"
+            },
+            {
+                name: "The Craving",
+                symbol: "◬",
+                message: "Beneath the surface craving is a deeper one. You're not hungry for what you think you're hungry for. Before reaching for the easy fix, get curious. What is the longing beneath the longing?",
+                question: "What are you actually seeking when you reach for distraction?"
+            },
+            {
+                name: "The Container",
+                symbol: "▣",
+                message: "You hold so much for so many. But containers need containers. What holds you? A practice, a person, a place? Make sure something is strong enough to catch you when you finally exhale.",
+                question: "Who or what do you let hold you?"
+            },
+            {
+                name: "The Making",
+                symbol: "✴",
+                message: "Something in you wants to make. Not because it will be good, not because anyone will see it, but because creation is how you metabolize being alive. Make something today. Let it be terrible.",
+                question: "What wants to be expressed through your hands?"
+            },
+            {
+                name: "The Softening",
+                symbol: "◠",
+                message: "Strength is not always gripping tighter. Sometimes the bravest thing is to soften—to let the guard down, to admit the need, to let someone help. You don't lose power by receiving.",
+                question: "Where have you been holding too tightly?"
+            },
+            {
+                name: "The Mirror",
+                symbol: "◎",
+                message: "What bothers you most in others is often unfinished business with yourself. Not always—sometimes people are genuinely frustrating. But today, before reacting, look inward first.",
+                question: "What quality in others triggers you, and where does it live in you?"
+            },
+            {
+                name: "The Rest",
+                symbol: "☽",
+                message: "Rest is not a reward. It's not what you earn after you've done enough. It's a foundation. A floor, not a ceiling. You are allowed to rest before you're depleted.",
+                question: "What would change if you rested before you collapsed?"
+            },
+            {
+                name: "The Words",
+                symbol: "¶",
+                message: "Something needs to be said. Maybe to someone else, maybe just to yourself. The words are ready; you've been rehearsing them. The risk of speaking is real. The cost of silence is higher.",
+                question: "What truth is sitting in your throat, waiting?"
+            },
+            {
+                name: "The Longing",
+                symbol: "☆",
+                message: "Longing is not weakness. It's not evidence that something is missing. It's proof that you're alive enough to still want. Don't pathologize the ache. Let it be information.",
+                question: "What are you longing for that you've been afraid to name?"
+            },
+            {
+                name: "The Seasons",
+                symbol: "◔",
+                message: "You are cyclical. Some days you are fire; some days you are fallow ground. Stop expecting the same output from every season. What's needed from you right now might just be to exist.",
+                question: "What season are you in, and are you honoring it?"
+            },
+            {
+                name: "The Gathering",
+                symbol: "✦",
+                message: "You need your people. Not everyone—you were never meant to belong everywhere. But somewhere, your people are waiting. Let yourself be found. Let yourself show up without armor.",
+                question: "Where do you feel most like yourself with others?"
+            },
+            {
+                name: "The Knowing",
+                symbol: "⌖",
+                message: "Your instincts are correct. You've been second-guessing something you already know. The clarity is there; you're just afraid of what it means. Trust yourself. You've always known.",
+                question: "What do you already know that you're pretending not to?"
+            },
+            {
+                name: "The Becoming",
+                symbol: "⬢",
+                message: "You are not who you were. Stop apologizing for it. The people who knew the old you will adjust or they won't. But you cannot fold yourself back into a shape you've outgrown.",
+                question: "Who are you becoming that the old you would be surprised by?"
+            },
+            {
+                name: "The Marking",
+                symbol: "❦",
+                message: "You understand that some things need to be made permanent. Written on the body, on the calendar, on the heart. Today, consider what deserves to be marked. What wants to be remembered in ink.",
+                question: "What commitment to yourself is ready to become visible?"
+            },
+            {
+                name: "The Attention",
+                symbol: "◉",
+                message: "Your attention is sacred. It's also finite. You cannot notice everything. Today, choose deliberately what you give your eyes to, your ears to, your presence to. Attention is love.",
+                question: "What are you giving attention to that isn't giving back?"
+            },
+            {
+                name: "The Mending",
+                symbol: "⧖",
+                message: "Something broken wants tending. Not replacing, not discarding—tending. The Japanese have a word for it: kintsugi. The mend becomes the beauty. What if the crack was the point?",
+                question: "What in your life is asking to be repaired rather than replaced?"
+            },
+            {
+                name: "The Radiance",
+                symbol: "✺",
+                message: "You dim yourself for comfort. Others', and your own. But the light wants out. It's not arrogance to shine—it's responsibility. The world needs people who are willing to be bright.",
+                question: "Where have you been dimming to make others comfortable?"
+            },
+            {
+                name: "The Play",
+                symbol: "◇",
+                message: "When did play stop? When did everything become productive, purposeful, pointed toward an outcome? Play is its own purpose. Do something today for no reason except it sounds fun.",
+                question: "What did you love doing as a child that you've forgotten?"
+            },
+            {
+                name: "The Unknown",
+                symbol: "◌",
+                message: "You don't need to know how this ends. You don't need a plan for every contingency. Sometimes the next step is revealed only after you take the one in front of you. Walk anyway.",
+                question: "What would you do if you trusted the not-knowing?"
+            },
+            {
+                name: "The Dwelling",
+                symbol: "⌂",
+                message: "Home is not always a place. Sometimes it's a practice, a person, a song, a quality of light. You carry home inside you. Today, notice what makes you feel arrived.",
+                question: "What makes you feel most at home in yourself?"
+            },
+            {
+                name: "The Overflow",
+                symbol: "❋",
+                message: "You give well. But are you giving from overflow or depletion? Generosity that empties you is not generosity—it's self-abandonment. Fill yourself first. Then let it spill.",
+                question: "Is your giving coming from fullness or from guilt?"
+            },
+            {
+                name: "The Time",
+                symbol: "⧗",
+                message: "There is time. Not infinite, but enough. Enough for what matters, if you stop pretending everything matters equally. Urgency is often fear in costume. Slow down. There is time.",
+                question: "What urgency is actually fear?"
+            },
+            {
+                name: "The Pleasure",
+                symbol: "◈",
+                message: "Pleasure is not currency for suffering. You don't need to earn it. Your nervous system needs pleasure—beauty, ease, sweetness, warmth. This is not indulgence. This is maintenance.",
+                question: "What pleasure have you been postponing?"
+            },
+            {
+                name: "The Storm",
+                symbol: "⚡",
+                message: "Something is moving through you. Anger, grief, restlessness—it doesn't need to be understood right now. It needs to move. Let it. Don't perform equilibrium you don't feel.",
+                question: "What emotion have you been suppressing for the sake of keeping peace?"
+            },
+            {
+                name: "The Stillness",
+                symbol: "◎",
+                message: "Stillness is not the absence of motion. It's presence in motion. You can be still while walking, while working, while parenting. Stillness is the quality of attention, not the body.",
+                question: "What would stillness feel like inside your busyness?"
+            },
+            {
+                name: "The Yes",
+                symbol: "◆",
+                message: "There is a yes waiting in you. Something you've been circling, considering, almost-committing-to. Today, say yes. Not because you're sure. Because you're ready to find out.",
+                question: "What have you been waiting to say yes to?"
+            },
+            {
+                name: "The Patience",
+                symbol: "◑",
+                message: "Some things cannot be rushed. You are growing at exactly the pace you are growing. The seed does not apologize for still being underground. Trust the process that isn't yours to control.",
+                question: "What are you rushing that needs more time?"
+            },
+            {
+                name: "The Worth",
+                symbol: "◇",
+                message: "You are not your usefulness. Not your productivity, not your service, not what you do for others. You are worth as much in your stillness as in your doing. Rest is not earned.",
+                question: "When did you first learn your worth was tied to your output?"
+            },
+            {
+                name: "The Trust",
+                symbol: "∞",
+                message: "Trust is a practice, not a feeling. You will not feel ready. Trust anyway—in yourself, in the path, in the next step revealing itself. Faith is not the absence of doubt. It's moving forward with it.",
+                question: "What would you do if you trusted yourself completely?"
+            },
+            {
+                name: "The Receiving",
+                symbol: "⊃",
+                message: "You are so good at giving. But receiving is a muscle you've let atrophy. When someone offers, take it. When help arrives, accept it. Receiving is generosity to the giver.",
+                question: "What are you refusing to receive?"
+            },
+            {
+                name: "The Voice",
+                symbol: "❪❫",
+                message: "Your voice matters. Not because it's louder or better than others', but because it's yours. The world needs your particular frequency. Stop waiting for permission to speak.",
+                question: "What would you say if you weren't afraid of being too much?"
+            },
+            {
+                name: "The Anchor",
+                symbol: "⚓",
+                message: "When everything moves, find one thing that holds. Not a person—people are human. Something more reliable. A practice. A truth. A place inside yourself that doesn't change with weather.",
+                question: "What is your anchor when everything else feels unsteady?"
+            },
+            {
+                name: "The Light",
+                symbol: "✧",
+                message: "Today, notice light. Where it lands, how it changes, what it reveals. Light is not just illumination—it's invitation. Let it find you. Let yourself be warmed by something outside yourself.",
+                question: "Where is light trying to reach you?"
+            },
+            {
+                name: "The Survival",
+                symbol: "❧",
+                message: "You made it through. Not gracefully, not perfectly, but you're here. Before you rush to the next thing, pause. Honor what it took to survive. You are still standing. That matters.",
+                question: "What did it cost you to get here, and have you let yourself grieve it?"
+            },
+            {
+                name: "The Sovereign",
+                symbol: "♔",
+                message: "You are queen of your own life. Not in spite of your tenderness, but because of it. A true queen doesn't need permission. She doesn't explain herself. She governs with clarity and grace.",
+                question: "Where have you been waiting for permission you didn't need?"
+            }
+        ];
+
+        function getDateString() {
+            const options = { weekday: 'long', month: 'long', day: 'numeric' };
+            return new Date().toLocaleDateString('en-US', options);
+        }
+
+        function getDailyCard() {
+            const now = new Date();
+            const start = new Date(now.getFullYear(), 0, 0);
+            const diff = now - start;
+            const oneDay = 1000 * 60 * 60 * 24;
+            const dayOfYear = Math.floor(diff / oneDay);
+            
+            // Use day of year as seed for consistent daily card
+            const seed = dayOfYear + now.getFullYear();
+            return cards[seed % cards.length];
+        }
+
+        function drawCard() {
+            const card = getDailyCard();
+            const cardIndex = cards.indexOf(card) + 1;
+            
+            document.getElementById('opening').classList.add('hidden');
+            document.getElementById('reading').classList.add('active');
+            
+            document.getElementById('cardNumber').textContent = cardIndex.toString().padStart(2, '0') + ' / ' + cards.length;
+            document.getElementById('cardSymbol').textContent = card.symbol;
+            document.getElementById('cardName').textContent = card.name;
+            document.getElementById('message').textContent = card.message;
+            document.getElementById('question').textContent = card.question;
+            
+            setTimeout(() => {
+                document.getElementById('card').classList.add('revealed');
+            }, 100);
+            
+            setTimeout(() => {
+                document.getElementById('readingContent').classList.add('revealed');
+            }, 500);
+            
+            setTimeout(() => {
+                document.getElementById('again').classList.add('revealed');
+            }, 1000);
+        }
+
+        function reset() {
+            document.getElementById('opening').classList.remove('hidden');
+            document.getElementById('reading').classList.remove('active');
+            document.getElementById('card').classList.remove('revealed');
+            document.getElementById('readingContent').classList.remove('revealed');
+            document.getElementById('again').classList.remove('revealed');
+        }
+
+        // Initialize date
+        document.getElementById('currentDate').textContent = getDateString();
+    </script>
+</body>
+</html>
